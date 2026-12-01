@@ -1201,9 +1201,9 @@ function consultarHistoricoItem(token, termo, modo) {
     var it = _norm(bruto);
     if (!it) continue;
     if (it === alvo) {
-      exatas.push(vals[r]);
+      exatas.push(r); // índice da linha (desempate na ordenação abaixo)
     } else if (it.indexOf(alvo) !== -1) {
-      parciais.push(vals[r]);
+      parciais.push(r);
       if (!rotuloParcial[it]) rotuloParcial[it] = String(bruto).trim();
     }
   }
@@ -1218,13 +1218,16 @@ function consultarHistoricoItem(token, termo, modo) {
     : [];
   var outrosRegistros = exato ? parciais.length : 0;
 
-  // Ordena da data mais recente para a mais antiga.
+  // Ordena da data mais recente para a mais antiga. Na MESMA data/hora (vários
+  // lançamentos gravados no mesmo segundo), a linha mais abaixo — o último
+  // lançamento — vem primeiro; sem isso o topo mostrava o saldo do primeiro (v1.7.1).
   if (iData >= 0) {
-    achadas.sort(function (a, b) {
-      var da = _parseData(a[iData]);
-      var db = _parseData(b[iData]);
-      return (db ? db.getTime() : -Infinity) - (da ? da.getTime() : -Infinity);
+    var ts = {};
+    achadas.forEach(function (i) {
+      var d = _parseData(vals[i][iData]);
+      ts[i] = d ? d.getTime() : -Infinity;
     });
+    achadas.sort(function (a, b) { return (ts[b] - ts[a]) || (b - a); });
   } else {
     achadas.reverse(); // sem coluna Data: assume ordem cronológica na planilha
   }
@@ -1237,7 +1240,7 @@ function consultarHistoricoItem(token, termo, modo) {
     var t = (h == null ? '' : String(h)).trim();
     return t || ('Col ' + (i + 1));
   });
-  var linhas = achadas.map(function (row) { return row.map(_formatarCelula); });
+  var linhas = achadas.map(function (i) { return vals[i].map(_formatarCelula); });
 
   return {
     ok: true, cabecalho: cabecalho, linhas: linhas, total: linhas.length, truncado: truncado,

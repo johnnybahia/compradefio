@@ -150,8 +150,10 @@ function listarItensParaAnalise(token, params) {
     }
     var reg = porItem[chave];
 
-    // saldo final = saldo do lançamento mais recente do item (e a OBS desse mesmo lançamento)
-    if (!reg.ultimo || mov.data.getTime() > reg.ultimo.getTime()) {
+    // saldo final = saldo do lançamento mais recente do item (e a OBS desse mesmo lançamento).
+    // `>=`: vários lançamentos na MESMA data/hora (gravados no mesmo segundo) —
+    // vale o da linha mais abaixo, o último; com `>` ficava o primeiro (v1.7.1).
+    if (!reg.ultimo || mov.data.getTime() >= reg.ultimo.getTime()) {
       reg.ultimo = mov.data;
       reg.saldo = mov.saldo;
       reg.obsEstoque = mov.obs;
@@ -687,7 +689,7 @@ function _itensReabertos(limite, movimentos, emViagem, emAberto, datasProg) {
     if (!mov.data) return;
     var k = _norm(mov.item);
     if (!k || !refPorItem[k]) return;
-    if (!saldoAtual[k] || mov.data.getTime() > saldoAtual[k].t) {
+    if (!saldoAtual[k] || mov.data.getTime() >= saldoAtual[k].t) { // empate: vale o último (ver listarItensParaAnalise)
       saldoAtual[k] = { t: mov.data.getTime(), saldo: mov.saldo };
     }
     if (mov.saida > 0) {
