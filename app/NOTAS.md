@@ -24,6 +24,7 @@ de estrutura sobe o 1º (1.1.0 → 2.0.0).
 
 | Versão | Data | O que mudou |
 |---|---|---|
+| 1.7.1 | 01/12/2026 | Correção do **saldo atual** quando o item tem vários lançamentos na **mesma data/hora** no ESTOQUE (gravados no mesmo segundo, ou só com data): valia o primeiro do empate, agora vale o último (linha mais abaixo). Afetava Análise de Compra, reabertura de pedido e Programação de Embarque — ex.: 4562 mostrava 3 kg, real -18 (59 itens na Bahia). Consulta Estoque: no empate, o último lançamento aparece em cima. |
 | 1.7.0 | 18/11/2026 | Coluna **Máquinas** oculta em todas as telas, relações e relatório de compra (o dado continua gravado). Análise de Compra ganha a coluna **Data lançada em**: data/hora da última alteração da data limite na Programação de Embarque (vazia se item reaberto ou sem carimbo). |
 | 1.6.0 | 13/11/2026 | Tingimento, marcar prioridade: aviso quando a data da prioridade é o **mesmo dia da solicitação** (ou já passou); o usuário pode manter a data ou voltar e trocar. |
 | 1.5.1 | 11/11/2026 | E-mail de Tingimento Urgente: coluna "Item" passa a se chamar **COR** e sai em destaque (fonte grande, negrito, fundo vermelho claro), pois é o que precisa de urgência. |
@@ -73,6 +74,25 @@ Exceção conhecida e proposital: `_lerLotesFioCru` guarda a `NF` **crua**,
 porque é esse valor que casa com as baixas/ajustes já gravados na planilha —
 ela vira texto só na saída (`listarEstoqueFioCru`, `_consumoCruPorItens`).
 Quem repetir esse padrão, marque a linha com `// cru de propósito`.
+
+## Regra fixa: saldo atual = ÚLTIMO lançamento, mesmo com data/hora repetida (v1.7.1)
+
+O ESTOQUE grava vários lançamentos do mesmo item no **mesmo segundo** (ex.:
+4562, quatro saídas da C46 em 17/11/2026 09:56:34: 3 → -2 → -5 → -18), e os
+lançamentos antigos (2023–2025) só têm a data (00:00:00). Comparar com `>`
+fazia o saldo ficar com o **primeiro** do empate (3 em vez de -18) — compra
+calculada errada. Regra: maior data; no empate, a linha **mais abaixo** na
+planilha (o laço segue a ordem da aba, então basta `>=`). Vale para
+`listarItensParaAnalise`, `_itensReabertos`, `_saldoAtualPorItem` e
+`_saldoPorItemUnidade` (este já usava `>=`); a Consulta Estoque desempata pelo
+índice da linha. Conferido no CSV da Bahia (35.923 linhas): a última linha de
+cada item é sempre a de maior data — se alguém **reordenar a aba ESTOQUE**,
+essa premissa cai.
+
+**Compras já geradas antes da 1.7.1 não se corrigem sozinhas** (o SALDO fica
+gravado em PENDENCIA_COMPRA): na Bahia, revisar 5305/1 RECICLADO (mostrava 82,
+real 45), 4562 (3 / -18), 4124 (0,03 / -2,97), 4539 (7 / 22) e 5414
+BRILHANTE (11 / 9).
 
 ## Cancelamento / reversão de procedimentos (IMPORTANTE)
 

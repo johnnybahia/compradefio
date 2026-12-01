@@ -92,7 +92,7 @@ function _saldoAtualPorItem(movimentos) {
     if (!mov.data) return;
     var chave = _norm(mov.item);
     if (!chave) return;
-    if (!porItem[chave] || mov.data.getTime() > porItem[chave].data.getTime()) {
+    if (!porItem[chave] || mov.data.getTime() >= porItem[chave].data.getTime()) { // empate: vale o último
       porItem[chave] = { item: String(mov.item).trim(), data: mov.data, saldo: mov.saldo };
     }
   });
